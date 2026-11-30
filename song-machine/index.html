@@ -308,22 +308,14 @@ p + p{margin-top:.8em;}
           <span class="sparkle" style="top:40%; right:-8px;">🌸</span>
         </div>
 
-        <div class="status" id="status">全36曲の中からランダムで選びます</div>
-
-        <button class="draw-btn" id="drawBtn" type="button">
-          🎵 今日の1曲を引く
-          <span class="btn-sub">タップしてね♪</span>
-        </button>
+        <div class="status" id="status">ジャケットをタップすると回ります♪（全36曲）</div>
 
         <section class="result" id="result" aria-live="polite">
           <div class="cap">🎉 今日の1曲はこちら♪ 🎉</div>
-          <h2 id="rTitle"></h2>
-          <div class="artist" id="rArtist"></div>
           <div><span class="presenter" id="rPresenter"></span></div>
           <p class="comment" id="rComment"></p>
           <div class="links" id="rLinks"></div>
           <p class="pr-note">※CDのご案内は楽天ROOM・ブログ記事へのリンクです（PR）</p>
-          <button class="again-btn" id="againBtn" type="button">🔁 もう一度引く</button>
         </section>
       </main>
 
@@ -755,8 +747,7 @@ p + p{margin-top:.8em;}
         }
       ];
 
-      var drawBtn = document.getElementById("drawBtn");
-      var againBtn = document.getElementById("againBtn");
+      var stageEl = document.getElementById("stage");
       var disc = document.getElementById("disc");
       var jacketImg = document.getElementById("jacketImg");
       var jacketPlaceholder = document.getElementById("jacketPlaceholder");
@@ -776,9 +767,8 @@ p + p{margin-top:.8em;}
         preloadStarted = true;
         SONGS.forEach(function (s) { var im = new Image(); im.src = s.jacket; });
       }
-      drawBtn.addEventListener("pointerenter", preloadJackets);
-      drawBtn.addEventListener("pointerdown", preloadJackets);
-      drawBtn.addEventListener("focus", preloadJackets);
+      stageEl.addEventListener("pointerenter", preloadJackets);
+      stageEl.addEventListener("pointerdown", preloadJackets);
       var machineCard = document.querySelector(".card");
       if (machineCard && "IntersectionObserver" in window) {
         var cardObserver = new IntersectionObserver(function (entries) {
@@ -799,16 +789,11 @@ p + p{margin-top:.8em;}
         jacketImg.alt = "「" + song.title + "」" + song.artist + "のCDジャケット";
       }
 
-      // 決まった曲のジャケットをタップすると、リンク先（楽天ROOM優先）へ飛ぶ
-      jacketWindow.addEventListener("click", function () {
-        if (spinning || !lastSong) return;
-        var url = lastSong.room || lastSong.article || lastSong.video;
-        if (url) window.open(url, "_blank", "noopener");
-      });
+      // ジャケット（レコード盤）をタップすると回る
+      stageEl.style.cursor = "pointer";
+      stageEl.addEventListener("click", function () { draw(); });
 
       function fillResult(song) {
-        document.getElementById("rTitle").textContent = song.title;
-        document.getElementById("rArtist").textContent = song.artist;
         document.getElementById("rPresenter").textContent = "紹介：" + song.presenter;
         document.getElementById("rComment").textContent = song.comment;
         var links = document.getElementById("rLinks");
@@ -832,9 +817,6 @@ p + p{margin-top:.8em;}
         if (spinning) return;
         preloadJackets();
         spinning = true;
-        drawBtn.disabled = true;
-        lastSong = null;
-        jacketWindow.style.cursor = "";
         result.classList.remove("show");
         disc.classList.remove("idle");
         statusEl.textContent = "くるくる選んでいます…🎶";
@@ -885,11 +867,8 @@ p + p{margin-top:.8em;}
 
       function finish(song) {
         spinning = false;
-        lastSong = song;
-        drawBtn.disabled = false;
         disc.classList.add("idle");
-        statusEl.textContent = "今日の1曲が決まりました！";
-        jacketWindow.style.cursor = (song.room || song.article || song.video) ? "pointer" : "";
+        statusEl.textContent = "今日の1曲が決まりました！ もう一度回すときはジャケットをタップ♪";
         fillResult(song);
         result.classList.add("show");
         sparkles.forEach(function (sp, i) {
@@ -898,10 +877,6 @@ p + p{margin-top:.8em;}
         });
       }
 
-      drawBtn.addEventListener("click", draw);
-      againBtn.addEventListener("click", function () {
-        draw();
-      });
     </script>
   </body>
 </html>
