@@ -104,7 +104,13 @@
         background: linear-gradient(90deg, #ff5a5a, #ff9f2e, #ffd92e, #59c95e, #2ea8ff, #7a5cff, #ff5ab0);
       }
       /* レコード盤 */
-      .stage { position: relative; width: 208px; height: 208px; margin: 6px auto 2px; }
+      .stage { position: relative; width: 216px; height: 216px; margin: 6px auto 2px; }
+      .stage.snap { animation: stage-snap 0.32s ease-out; }
+      @keyframes stage-snap {
+        0% { transform: scale(1); }
+        35% { transform: scale(1.07); }
+        100% { transform: scale(1); }
+      }
       .disc {
         position: absolute; inset: 0;
         border-radius: 50%;
@@ -125,26 +131,17 @@
       .jacket-window {
         position: absolute;
         top: 50%; left: 50%;
-        width: 132px; height: 132px;
+        width: 150px; height: 150px;
         transform: translate(-50%, -50%);
-        border-radius: 50%;
+        border-radius: 16px;
         overflow: hidden;
-        border: 6px solid #ff6fb3;
+        border: 5px solid #ff6fb3;
         box-shadow: 0 0 0 3px rgba(0,0,0,0.25), 0 12px 24px rgba(0,0,0,0.45), 0 0 20px rgba(255, 111, 179, 0.6);
         background: #f3e9d2;
         display: flex; align-items: center; justify-content: center;
       }
       .jacket-window img { width: 100%; height: 100%; object-fit: cover; display: block; }
       .jacket-window .placeholder { font-size: 36px; }
-      .jacket-window::after {
-        content: "";
-        position: absolute; top: 50%; left: 50%;
-        width: 17px; height: 17px;
-        transform: translate(-50%, -50%);
-        border-radius: 50%;
-        background: #fff;
-        box-shadow: inset 0 0 0 3px #ccc;
-      }
       .sparkle {
         position: absolute;
         font-size: 16px;
@@ -158,19 +155,19 @@
         100% { opacity: 0; transform: scale(1) translateY(-16px); }
       }
       .now-title {
-        min-height: 22px;
+        min-height: 28px;
         margin-top: 8px;
-        font-size: 15px;
+        font-size: 21px;
         font-weight: 800;
         line-height: 1.4;
       }
-      .now-title .artist { display: block; font-size: 12px; font-weight: 700; color: var(--ink-soft); }
+      .now-title .artist { display: block; font-size: 15px; font-weight: 700; color: var(--ink-soft); }
       .status { min-height: 18px; font-size: 11.5px; font-weight: 700; color: var(--ink-soft); margin-top: 2px; }
       .draw-btn {
         margin-top: 12px;
         margin-left: auto;
         margin-right: auto;
-        width: 140px; height: 140px;
+        width: 112px; height: 112px;
         border-radius: 50%;
         border: none;
         cursor: pointer;
@@ -203,17 +200,19 @@
         padding: 14px 12px 12px;
         text-align: center;
       }
-      .result.show { display: block; animation: result-pop 0.45s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
-      @keyframes result-pop {
-        0% { transform: scale(0.7); opacity: 0; }
+      .result.show { display: block; animation: result-don 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
+      @keyframes result-don {
+        0% { transform: scale(0.55); opacity: 0; }
+        55% { transform: scale(1.07); opacity: 1; }
+        78% { transform: scale(0.98); }
         100% { transform: scale(1); opacity: 1; }
       }
       .result .cap {
-        font-size: 12px; font-weight: 800; color: #c2185b;
+        font-size: 12.5px; font-weight: 800; color: #c2185b;
         letter-spacing: 1px;
       }
-      .result h2 { margin: 5px 0 2px; font-size: 18px; font-weight: 800; line-height: 1.35; }
-      .result .artist { font-size: 13px; font-weight: 700; color: var(--ink-soft); }
+      .result h2 { margin: 5px 0 2px; font-size: 22px; font-weight: 800; line-height: 1.35; }
+      .result .artist { font-size: 15px; font-weight: 700; color: var(--ink-soft); }
       .result .presenter {
         display: inline-block;
         margin-top: 8px;
@@ -826,6 +825,7 @@ p + p{margin-top:.8em;}
         if (song.video) addLink(song.video, song.videoLabel || "▶ 動画を見る", "link-video");
       }
 
+      var baseAngle = 0;
       function draw() {
         if (spinning) return;
         preloadJackets();
@@ -833,20 +833,28 @@ p + p{margin-top:.8em;}
         drawBtn.disabled = true;
         result.classList.remove("show");
         disc.classList.remove("idle");
-        disc.classList.add("spinning");
         statusEl.textContent = "くるくる選んでいます…🎶";
 
         var finalIndex = Math.floor(Math.random() * SONGS.length);
         var finalSong = SONGS[finalIndex];
 
-        // 切り替え間隔のスケジュール：速く始まり→さらに速く→最後はゆっくり減速（合計 約2.1秒）
+        // レコード盤：約2.3秒かけて、速く回って→だんだん減速して止まる
+        var DURATION = 2300;
+        var targetAngle = baseAngle + 360 * 5 + Math.floor(Math.random() * 360);
+        var spinAnim = disc.animate(
+          [
+            { transform: "rotate(" + baseAngle + "deg)" },
+            { transform: "rotate(" + targetAngle + "deg)" }
+          ],
+          { duration: DURATION, easing: "cubic-bezier(0.12, 0.72, 0.14, 1)", fill: "forwards" }
+        );
+        baseAngle = targetAngle % 360;
+
+        // ジャケットの切り替えも減速に合わせる（間隔が少しずつ広がる）
         var delays = [];
         var total = 0;
-        var d = 95;
-        while (total < 1250) { delays.push(d); total += d; if (d > 42) d -= 9; }
-        d = 60;
-        while (total < 2050) { delays.push(d); total += d; d = Math.round(d * 1.45); }
-        delays.push(320);
+        var d = 48;
+        while (total + d < DURATION - 60) { delays.push(d); total += d; d = Math.round(d * 1.22); }
 
         var step = 0;
         var cursor = Math.floor(Math.random() * SONGS.length);
@@ -856,18 +864,24 @@ p + p{margin-top:.8em;}
             showSong(SONGS[cursor]);
             setTimeout(tick, delays[step]);
             step++;
-          } else {
-            showSong(finalSong);
-            finish(finalSong);
           }
         }
         tick();
+
+        // 止まった瞬間に「バッチン」と弾ませて、結果を「ドン」と出す
+        spinAnim.onfinish = function () {
+          showSong(finalSong);
+          var stage = document.getElementById("stage");
+          stage.classList.remove("snap");
+          void stage.offsetWidth;
+          stage.classList.add("snap");
+          finish(finalSong);
+        };
       }
 
       function finish(song) {
         spinning = false;
         drawBtn.disabled = false;
-        disc.classList.remove("spinning");
         disc.classList.add("idle");
         statusEl.textContent = "今日の1曲が決まりました！";
         fillResult(song);
@@ -878,7 +892,7 @@ p + p{margin-top:.8em;}
         });
         setTimeout(function () {
           result.scrollIntoView({ behavior: "smooth", block: "nearest" });
-        }, 120);
+        }, 450);
       }
 
       drawBtn.addEventListener("click", draw);
